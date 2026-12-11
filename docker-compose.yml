@@ -1,0 +1,64 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - monitoring_net
+
+  api:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - ./server:/app
+    command: sh -c "npm install && npm start"
+    environment:
+      PORT: 5000
+      MONGO_URI: mongodb://mongo:27017/honeytrack
+      SENSOR_API_KEY: ${SENSOR_API_KEY:-honeytrack-sensor-key-dev}
+      JWT_SECRET: ${JWT_SECRET:-honeytrack-dev-jwt-secret}
+    ports:
+      - "127.0.0.1:5000:5000"
+    depends_on:
+      - mongo
+    networks:
+      - monitoring_net
+      - honeypot_net
+
+  sensor:
+    build:
+      context: ./honeypot
+      dockerfile: Dockerfile.sensor
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 256m
+    cpus: "0.5"
+    environment:
+      HONEYTRACK_API_URL: http://api:5000/api/events
+      SENSOR_API_KEY: ${SENSOR_API_KEY:-honeytrack-sensor-key-dev}
+      SSH_PORT: 22
+      HTTP_PORT: 80
+      FTP_PORT: 21
+      TELNET_PORT: 23
+    ports:
+      - "21:21"
+      - "22:22"
+      - "23:23"
+      - "80:80"
+    depends_on:
+      - api
+    networks:
+      - honeypot_net
+
+networks:
+  honeypot_net:
+    driver: bridge
+  monitoring_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  mongo_data:
