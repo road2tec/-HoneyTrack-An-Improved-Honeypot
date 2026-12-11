@@ -294,6 +294,28 @@ export async function createStore({ mongoUri = '', seed = true } = {}) {
         role: 'admin',
       });
     }
+
+    if (seed && (await EventModel.countDocuments()) === 0) {
+      const seedData = buildSeedData();
+      const idMap = new Map();
+      const insertedEvents = await EventModel.insertMany(
+        seedData.events.map(({ _id, ...rest }) => rest)
+      );
+      seedData.events.forEach((ev, idx) => {
+        idMap.set(ev._id, String(insertedEvents[idx]._id));
+      });
+
+      await AlertModel.insertMany(
+        seedData.alerts.map(({ _id, eventIds, ...rest }) => ({
+          ...rest,
+          eventIds: (eventIds || []).map((oldId) => idMap.get(oldId) || oldId),
+        }))
+      );
+
+      await AttackerModel.insertMany(
+        seedData.attackers.map(({ _id, ...rest }) => rest)
+      );
+    }
   }
 
   const TEN_MIN_MS = 10 * 60 * 1000;

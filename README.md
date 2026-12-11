@@ -69,6 +69,20 @@ docker compose up --build
 - Exposed decoy ports: `21` (FTP), `22` (SSH), `23` (Telnet), `80` (HTTP)
 - Monitoring API bound to localhost: `http://127.0.0.1:5000`
 
+## MongoDB Compass Integration
+
+1. Ensure **MongoDB Community Server** is running locally on port `27017`.
+2. `server/.env` is pre-configured with:
+   ```env
+   MONGO_URI=mongodb://127.0.0.1:27017/honeytrack
+   ```
+3. Start the backend (`npm run dev:server`). When it connects to an empty `honeytrack` database, it automatically seeds the `users`, `events`, `alerts`, and `attackers` collections. *(If local MongoDB is not running, the backend logs `store: memory` and falls back to the in-memory store.)*
+4. Open **MongoDB Compass**, connect to:
+   ```
+   mongodb://127.0.0.1:27017/honeytrack
+   ```
+   and inspect the four collections: `events`, `alerts`, `attackers`, and `users`.
+
 ## Environment Variables (`server/.env`)
 
 | Variable | Default | Description |
